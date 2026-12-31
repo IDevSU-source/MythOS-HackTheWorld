@@ -45,7 +45,7 @@ const config: ExpoConfig = {
   slug: env.appSlug,
   owner: "idevsu",
   extra: easProjectId ? { eas: { projectId: easProjectId } } : {},
-  version: "1.0.1",
+  version: "2.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: env.scheme,
@@ -69,7 +69,7 @@ const config: ExpoConfig = {
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
     package: env.androidPackage,
-    versionCode: 1,
+    versionCode: 2,
     intentFilters: [
       {
         action: "VIEW",
