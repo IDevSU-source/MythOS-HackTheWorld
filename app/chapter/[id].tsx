@@ -19,15 +19,54 @@ const C = {
 const PART_COLORS = ['#00D4FF', '#00FF88', '#FBBF24', '#FF8C42', '#C084FC', '#60A5FA', '#F472B6'];
 
 function InlineText({ content }: { content: string }) {
-  const chunks = content.split(/(\*\*[^*]+\*\*)/g);
+  const chunks = content.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return (
     <Text style={styles.bodyText}>
       {chunks.map((chunk, index) =>
         chunk.startsWith('**') && chunk.endsWith('**')
           ? <Text key={index} style={styles.highlight}>{chunk.slice(2, -2)}</Text>
+          : chunk.startsWith('`') && chunk.endsWith('`')
+          ? <Text key={index} style={{ color: C.accent, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>{chunk.slice(1, -1)}</Text>
           : <Text key={index}>{chunk}</Text>,
       )}
     </Text>
+  );
+}
+
+
+function CodeLens({ content, language }: { content: string; language?: string }) {
+  const lang = language || (/^\s*[\w.-]+:\s*/m.test(content) ? 'yaml' : 'text');
+  const yaml = /^(yaml|yml)$/.test(lang);
+  const tokens = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\/\/[^\n]*|\b(?:true|false|null|None|True|False)\b|\b\d+(?:\.\d+)?\b|[A-Za-z_][\w.-]*(?=\s*:)|\b(?:def|class|return|import|from|const|let|function|if|else|for|while|async|await)\b|[{}\[\]:,=]|-)/g;
+  function color(token: string) {
+    if (/^(#|\/\/)/.test(token)) return '#8B9BB4';
+    if (/^["']/.test(token)) return '#C3E88D';
+    if (/^(true|false|null|None|True|False)$/.test(token)) return '#C792EA';
+    if (/^\d/.test(token)) return '#FFB454';
+    if (/^(def|class|return|import|from|const|let|function|if|else|for|while|async|await)$/.test(token)) return '#C792EA';
+    if (/^[{}\[\]:,=-]$/.test(token)) return '#FFB454';
+    return '#82AAFF';
+  }
+  return (
+    <View style={styles.code}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+        <Text style={{ color: C.secondary, fontSize: 11, fontWeight: '700' }}>CODE LENS</Text>
+        <Text style={{ color: C.muted, fontSize: 11 }}>{lang.toUpperCase()}</Text>
+      </View>
+      <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator>
+        <View>
+          {content.split('\n').map((line, index) => (
+            <View key={index} style={{ flexDirection: 'row' }}>
+              <Text accessibilityElementsHidden importantForAccessibility="no" style={[styles.codeText, { color: C.muted, width: 38 }]}>{index + 1}</Text>
+              <Text selectable style={[styles.codeText, { color: yaml ? '#C3E88D' : C.text }]}>
+                {line.split(tokens).map((token, i) => <Text key={i} style={i % 2 ? { color: color(token) } : undefined}>{token}</Text>)}
+                {line.length === 0 ? ' ' : ''}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -39,7 +78,7 @@ function RenderSection({ section }: { section: ContentSection }) {
     return <View style={styles.quote}><Text style={styles.quoteText}>{section.content}</Text></View>;
   }
   if (section.type === 'code') {
-    return <View style={styles.code}><Text style={styles.codeText}>{section.content}</Text></View>;
+    return <CodeLens content={section.content} language={section.language} />;
   }
   if (section.type === 'list') {
     return (
@@ -170,7 +209,7 @@ const styles = StyleSheet.create({
   xpChip: { borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }, xpChipText: { fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontWeight: '700', fontSize: 11 },
   scroll: { flex: 1, backgroundColor: C.bg }, content: { padding: 20, paddingBottom: 42 },
   hero: { borderLeftWidth: 3, paddingLeft: 15, marginBottom: 22 }, title: { color: C.text, fontSize: 25, fontWeight: '700', lineHeight: 31, marginBottom: 8 }, tagline: { fontSize: 14, lineHeight: 21, fontStyle: 'italic', marginBottom: 10 }, source: { color: C.muted, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontSize: 10 },
-  heading: { color: C.secondary, fontSize: 19, fontWeight: '700', lineHeight: 26, marginTop: 24, marginBottom: 10 }, subheading: { color: C.text, fontSize: 16, fontWeight: '700', lineHeight: 22, marginTop: 18, marginBottom: 8 }, bodyText: { color: C.text, fontSize: 15, lineHeight: 24, marginBottom: 14 }, highlight: { color: C.primary, fontWeight: '700' },
+  heading: { color: C.secondary, fontSize: 19, fontWeight: '700', lineHeight: 26, marginTop: 24, marginBottom: 10 }, subheading: { color: C.text, fontSize: 16, fontWeight: '700', lineHeight: 22, marginTop: 18, marginBottom: 8 }, bodyText: { color: C.text, fontSize: 17, lineHeight: 28, marginBottom: 18 }, highlight: { color: C.primary, fontWeight: '700' },
   quote: { backgroundColor: C.surface2, borderLeftWidth: 3, borderLeftColor: C.secondary, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, marginVertical: 10 }, quoteText: { color: C.secondary, fontSize: 15, lineHeight: 22, fontStyle: 'italic' },
   code: { backgroundColor: '#080D17', borderWidth: 1, borderColor: C.border, padding: 14, borderRadius: 10, marginVertical: 10 }, codeText: { color: C.primary, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontSize: 13, lineHeight: 20 },
   list: { marginVertical: 8, gap: 4 }, listRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 }, bullet: { color: C.primary, marginTop: 3 }, listCopy: { flex: 1 },
