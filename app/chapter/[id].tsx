@@ -7,6 +7,7 @@ import { ScreenContainer } from '@/components/screen-container';
 import { useProgress } from '@/lib/progress-context';
 import { CHAPTERS, PARTS } from '@/lib/tps-data';
 import { parseMarkdownToSections, type ContentSection } from '@/lib/content-parser';
+import { addReaderLenses } from '@/lib/reader-lenses';
 import { getInfographicAsset } from '@/lib/infographics';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
@@ -127,7 +128,7 @@ export default function ChapterScreen() {
   const nextChapter = chapterIndex >= 0 ? CHAPTERS[chapterIndex + 1] : undefined;
   const isCompleted = Boolean(id && progress.completedChapters.includes(id));
   const isUnlocked = Boolean(id && isChapterUnlockedFn(id));
-  const sections = useMemo(() => chapter ? parseMarkdownToSections(chapter.content) : [], [chapter]);
+  const sections = useMemo(() => chapter ? addReaderLenses(chapter.id, parseMarkdownToSections(chapter.content)) : [], [chapter]);
 
   if (!chapter) {
     return (
