@@ -3,7 +3,7 @@ export type ContentSection =
   | { type: "subheading"; content: string }
   | { type: "body"; content: string }
   | { type: "quote"; content: string }
-  | { type: "code"; content: string }
+  | { type: "code"; content: string; language?: string }
   | { type: "list"; items: string[] }
   | { type: "image"; alt: string; assetName: string }
   | { type: "table"; headers: string[]; rows: string[][] };
@@ -58,6 +58,7 @@ export function parseMarkdownToSections(markdown: string): ContentSection[] {
 
     if (trimmed.startsWith("```")) {
       flushParagraph();
+      const language = trimmed.slice(3).trim().split(/\s+/)[0].toLowerCase();
       const code: string[] = [];
       index += 1;
       while (index < lines.length && !lines[index].trim().startsWith("```")) {
@@ -65,7 +66,7 @@ export function parseMarkdownToSections(markdown: string): ContentSection[] {
         index += 1;
       }
       if (index < lines.length) index += 1;
-      sections.push({ type: "code", content: code.join("\n") });
+      sections.push({ type: "code", content: code.join("\n"), language: language || undefined });
       continue;
     }
 
