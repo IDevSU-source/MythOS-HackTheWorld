@@ -23,9 +23,18 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm exec expo prebuild --platform android --no-install
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - name: Build standalone APK with embedded JavaScript
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+      - name: Verify embedded bundle
+        run: |
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          test -n "$APK"
+          unzip -l "$APK" | grep 'assets/index.android.bundle'
       - uses: actions/upload-artifact@v4
         with:
-          name: mythos-v2-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: mythos-v2-standalone
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
